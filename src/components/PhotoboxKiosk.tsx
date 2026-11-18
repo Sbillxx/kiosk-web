@@ -359,11 +359,21 @@ export default function PhotoboxKiosk() {
 
   const handleSimulatePaid = async () => {
     if (!order) return;
-    await fetch("/api/payment/simulate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId: order.orderId }),
-    });
+    try {
+      await fetch("/api/payment/simulate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: order.orderId }),
+      });
+    } catch {}
+
+    // Fallback instan untuk environment serverless (Vercel) di mana SSE & POST bisa beda instance
+    setOrder((prev) => (prev ? { ...prev, status: "settlement" } : prev));
+    setTimeout(() => {
+      if (sseRef.current) {
+        beginPaidSession();
+      }
+    }, 450);
   };
 
   // ================= HARDWARE PYTHON CALLS =================

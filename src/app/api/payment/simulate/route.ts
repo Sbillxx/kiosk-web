@@ -11,14 +11,18 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const orderId = String(body?.orderId || "");
-    if (!orderId || !paymentStore.has(orderId)) {
+    if (!orderId) {
       return NextResponse.json(
-        { success: false, error: "Order tidak ditemukan" },
-        { status: 404 }
+        { success: false, error: "orderId wajib diisi" },
+        { status: 400 }
       );
     }
 
-    const updated = markOrderStatus(orderId, "settlement");
+    // Jika berjalan di serverless (Vercel), container mungkin berbeda dari /create
+    const updated = paymentStore.has(orderId)
+      ? markOrderStatus(orderId, "settlement")
+      : { orderId, status: "settlement", mode: "demo" };
+
     return NextResponse.json({ success: true, order: updated });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Simulasi gagal";
