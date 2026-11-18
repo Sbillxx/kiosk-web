@@ -1,0 +1,208 @@
+"use client";
+
+import type {
+  FilterType,
+  FrameColor,
+  LayoutType,
+  VideoDeviceOption,
+} from "@/types/kiosk";
+import {
+  FILTER_CSS_MAP,
+  FRAME_STYLE_MAP,
+  SAMPLE_GRADIENTS,
+} from "@/types/kiosk";
+
+interface SetupScreenProps {
+  layout: LayoutType;
+  frameColor: FrameColor;
+  filter: FilterType;
+  title: string;
+  dateStr: string;
+  videoSource: string;
+  videoDevices: VideoDeviceOption[];
+  onChangeLayout: (val: LayoutType) => void;
+  onChangeColor: (val: FrameColor) => void;
+  onChangeFilter: (val: FilterType) => void;
+  onChangeTitle: (val: string) => void;
+  onChangeVideoSource: (val: string) => void;
+  onCancel: () => void;
+  onProceedCamera: () => void;
+}
+
+const FRAME_COLORS: FrameColor[] = ["white", "black", "pink", "beige", "sage"];
+const FILTERS: { val: FilterType; label: string }[] = [
+  { val: "original", label: "ORIGINAL" },
+  { val: "bw", label: "B&W" },
+  { val: "vintage", label: "VINTAGE" },
+  { val: "cool", label: "COOL" },
+];
+
+export default function SetupScreen({
+  layout,
+  frameColor,
+  filter,
+  title,
+  dateStr,
+  videoSource,
+  videoDevices,
+  onChangeLayout,
+  onChangeColor,
+  onChangeFilter,
+  onChangeTitle,
+  onChangeVideoSource,
+  onCancel,
+  onProceedCamera,
+}: SetupScreenProps) {
+  const theme = FRAME_STYLE_MAP[frameColor];
+  const cssFilter = FILTER_CSS_MAP[filter];
+  const count = layout.includes("4") ? 4 : 3;
+  const isGrid = layout === "grid_4";
+
+  return (
+    <section className="screen">
+      <div className="setup-body">
+        <div className="setup-left">
+          {/* A — Layout */}
+          <div>
+            <div className="m g setup-label">A — Layout</div>
+            <div className="layout-cards">
+              <button
+                className={`layout-card ${layout === "strip_3" ? "active" : ""}`}
+                type="button"
+                onClick={() => onChangeLayout("strip_3")}
+              >
+                <span className="wire-strip3"><i /><i /><i /></span>
+                <span>STRIP 3</span>
+              </button>
+              <button
+                className={`layout-card ${layout === "strip_4" ? "active" : ""}`}
+                type="button"
+                onClick={() => onChangeLayout("strip_4")}
+              >
+                <span className="wire-strip4"><i /><i /><i /><i /></span>
+                <span>STRIP 4</span>
+              </button>
+              <button
+                className={`layout-card ${layout === "grid_4" ? "active" : ""}`}
+                type="button"
+                onClick={() => onChangeLayout("grid_4")}
+              >
+                <span className="wire-grid4"><i /><i /><i /><i /></span>
+                <span>GRID 4</span>
+              </button>
+            </div>
+          </div>
+
+          {/* B — Warna Bingkai */}
+          <div>
+            <div className="m g setup-label">B — Warna bingkai</div>
+            <div className="swatch-row">
+              {FRAME_COLORS.map((c) => (
+                <div className="swatch-item" key={c}>
+                  <button
+                    className={`color-swatch ${frameColor === c ? "active" : ""}`}
+                    aria-label={FRAME_STYLE_MAP[c].label}
+                    style={{ background: FRAME_STYLE_MAP[c].bg }}
+                    type="button"
+                    onClick={() => onChangeColor(c)}
+                  />
+                  <span className="m g swatch-name">{FRAME_STYLE_MAP[c].label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* C — Filter */}
+          <div>
+            <div className="m g setup-label">C — Filter</div>
+            <div className="chip-row">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.val}
+                  className={`c ${filter === f.val ? "on" : ""}`}
+                  type="button"
+                  onClick={() => onChangeFilter(f.val)}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* D — Judul di Strip + E — Live View Source */}
+          <div className="setup-bottom-row">
+            <div className="setup-title-col">
+              <div className="m g setup-label-tight">D — Judul di strip</div>
+              <input
+                type="text"
+                className="strip-title-input"
+                value={title}
+                maxLength={24}
+                onChange={(e) => onChangeTitle(e.target.value)}
+                aria-label="Judul di strip"
+              />
+            </div>
+
+            <div className="setup-source-col">
+              <div className="m g setup-label-tight">E — Live View</div>
+              <select
+                className="brutal-select"
+                value={videoSource}
+                onChange={(e) => onChangeVideoSource(e.target.value)}
+              >
+                {videoDevices.map((d) => (
+                  <option key={d.value} value={d.value}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Sidebar Gelap Pratinjau */}
+        <aside className="setup-right">
+          <div className="setup-right-head">
+            <div className="m" style={{ color: "#F2D544" }}>Pratinjau</div>
+            <button className="m btn-link-back" type="button" onClick={onCancel}>
+              ← Batal
+            </button>
+          </div>
+
+          <div
+            className="st setup-preview-strip"
+            style={{ background: theme.bg, color: theme.text }}
+          >
+            <div className={`preview-slots-box ${isGrid ? "is-grid" : ""}`}>
+              {Array.from({ length: count }).map((_, i) => (
+                <b
+                  key={i}
+                  style={{
+                    height: isGrid ? 84 : count === 4 ? 74 : 102,
+                    background: SAMPLE_GRADIENTS[i % SAMPLE_GRADIENTS.length],
+                    filter: cssFilter,
+                  }}
+                />
+              ))}
+            </div>
+            <div className="m strip-foot">
+              <span>{title.trim() || "PHOTOBOX STUDIO"}</span>
+              <span className="g">{dateStr}</span>
+            </div>
+          </div>
+
+          <button
+            className="b b-orange-yellow full-width"
+            type="button"
+            onClick={onProceedCamera}
+          >
+            <span>KE KAMERA</span>
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+              <path d="M4 12h16m-6-6 6 6-6 6" />
+            </svg>
+          </button>
+        </aside>
+      </div>
+    </section>
+  );
+}
