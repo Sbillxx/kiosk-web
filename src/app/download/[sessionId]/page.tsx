@@ -38,7 +38,7 @@ export default async function DownloadSessionPage({
   const gdriveScriptUrl =
     process.env.GDRIVE_SCRIPT_URL ||
     process.env.NEXT_PUBLIC_GDRIVE_SCRIPT_URL ||
-    "";
+    "https://script.google.com/macros/s/AKfycbxonisKAGWggAWFNKo2oEm0-EFTM81TxAsFRZowANSwpI3AbYvS5kvB6XPZt8LVokkg/exec";
 
   if (!stripUrl && gdriveScriptUrl) {
     try {
