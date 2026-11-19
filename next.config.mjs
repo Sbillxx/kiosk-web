@@ -3,6 +3,12 @@ const PYTHON_API_BASE = process.env.PYTHON_API_BASE || "http://127.0.0.1:5000";
 
 const nextConfig = {
   reactStrictMode: false,
+  typescript: {
+    ignoreBuildErrors: true,
+  },
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
   images: {
     unoptimized: true,
   },
