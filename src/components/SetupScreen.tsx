@@ -186,7 +186,7 @@ export default function SetupScreen({
               ))}
             </div>
             <div className="m strip-foot">
-              <span>{title.trim() || "PHOTOBOX STUDIO"}</span>
+              <span>{title.trim() || "SUMPAH BOOT"}</span>
               <span className="g">{dateStr}</span>
             </div>
           </div>

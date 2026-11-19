@@ -84,7 +84,7 @@ export default function PhotoboxKiosk() {
   const [layout, setLayout] = useState<LayoutType>("strip_3");
   const [frameColor, setFrameColor] = useState<FrameColor>("white");
   const [filter, setFilter] = useState<FilterType>("original");
-  const [title, setTitle] = useState("PHOTOBOX STUDIO");
+  const [title, setTitle] = useState("SUMPAH BOOT");
   const [sessionId, setSessionId] = useState<string | null>(null);
 
   // Shoot & Slots state
@@ -771,7 +771,7 @@ export default function PhotoboxKiosk() {
       {/* UI Preview Bar (Alt+P untuk toggle) */}
       {showPreviewBar && (
         <div className="ui-preview-bar">
-          <span className="m preview-bar-label">👁️ NEXT.JS UI:</span>
+          <span className="m preview-bar-label">👁️ PREVIEW:</span>
           {(
             [
               ["welcome", "1. Main"],

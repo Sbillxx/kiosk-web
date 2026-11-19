@@ -12,9 +12,9 @@ export default function WelcomeScreen({ dateStr, onStart }: WelcomeScreenProps) 
         <div className="main-left">
           <div className="m g main-eyebrow">Sesi baru · Layar sentuh · 180 detik</div>
           <h1 className="main-h1">
-            Gaya.<br />
-            <span className="hl-wide">Jepret.</span><br />
-            Bawa pulang.
+            Sumpah.<br />
+            <span className="hl-wide">ini.</span><br />
+            Foto
           </h1>
           <p className="g main-sub">
             Tiga pose, satu strip. Bayar QRIS instan, cetak langsung atau unduh lewat QR.
@@ -35,7 +35,7 @@ export default function WelcomeScreen({ dateStr, onStart }: WelcomeScreenProps) 
               <b style={{ height: 142, background: "linear-gradient(135deg,#2B3DE0,#9DA8FF)" }} />
               <b style={{ height: 142, background: "linear-gradient(135deg,#16140F,#6B6558)" }} />
               <div className="m strip-foot">
-                <span>Photobox Studio</span>
+                <span>Sumpah Boot</span>
                 <span className="g">{dateStr}</span>
               </div>
             </div>

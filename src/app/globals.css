@@ -132,6 +132,24 @@ html, body {
 .cam-dot.connecting { color: var(--orange); }
 .cam-dot.offline { color: #dc2626; }
 
+.cam-indicator-bar {
+  width: 34px;
+  height: 12px;
+  border: 2px solid var(--black);
+  border-radius: 3px;
+  box-shadow: 1.5px 1.5px 0 var(--black);
+  transition: background 0.2s ease;
+}
+.cam-indicator-bar.ready {
+  background: #22c55e;
+}
+.cam-indicator-bar.connecting {
+  background: var(--yellow);
+}
+.cam-indicator-bar.offline {
+  background: #ef4444;
+}
+
 .header-timer {
   display: flex;
   align-items: center;

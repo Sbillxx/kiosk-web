@@ -56,7 +56,7 @@ export default function ResultScreen({
                   <b style={{ height: 132, background: "linear-gradient(135deg,#2B3DE0,#9DA8FF)", filter: cssFilter }} />
                   <b style={{ height: 132, background: "linear-gradient(135deg,#16140F,#6B6558)", filter: cssFilter }} />
                   <div className="m strip-foot">
-                    <span>{title.trim() || "Photobox Studio"}</span>
+                    <span>{title.trim() || "Sumpah Boot"}</span>
                     <span className="g">{dateStr}</span>
                   </div>
                 </div>
@@ -91,11 +91,6 @@ export default function ResultScreen({
             </div>
             <div className="g result-qr-desc">
               Arahkan kamera HP ke kode untuk mengunduh strip dan foto asli.
-              <div className="m result-qr-url">
-                {downloadUrl
-                  ? downloadUrl.replace(/^https?:\/\//, "")
-                  : "…/download/[ID SESI]"}
-              </div>
             </div>
           </div>
 

@@ -17,7 +17,7 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PHOTOBOX STUDIO — Next.js Kiosk",
+  title: "SUMPAH BOOT — Next.js Kiosk",
   description: "Next.js as the Brain, Python as the Muscle — Neo-Brutalist Photobox Kiosk",
 };
 

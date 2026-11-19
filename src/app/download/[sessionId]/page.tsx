@@ -50,7 +50,7 @@ export default async function DownloadSessionPage({
             marginBottom: 12,
           }}
         >
-          PHOTOBOX STUDIO
+          SUMPAH BOOT
         </div>
         <h1 style={{ fontSize: 34, lineHeight: 1.05, marginBottom: 8 }}>
           Foto kamu siap!

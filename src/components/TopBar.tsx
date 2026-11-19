@@ -29,7 +29,7 @@ export default function TopBar({ screen, cameraStatus, secondsLeft }: TopBarProp
     <header className="top-bar">
       <div className="lg">
         <i></i>
-        <span>PHOTOBOX STUDIO</span>
+        <span>SUMPAH BOOT</span>
       </div>
 
       {screen !== "welcome" && (
@@ -43,24 +43,25 @@ export default function TopBar({ screen, cameraStatus, secondsLeft }: TopBarProp
         </div>
       ) : (
         <div className="m header-status">
-          <span
-            className={`cam-dot ${
+          <div
+            className={`cam-indicator-bar ${
               cameraStatus.connected
                 ? "ready"
                 : cameraStatus.running
                 ? "connecting"
                 : "offline"
             }`}
-          >
-            ●
-          </span>
-          <span>
-            {cameraStatus.connected
-              ? `Kamera siap — ${cameraStatus.cameraName}`
-              : cameraStatus.running
-              ? `${cameraStatus.cameraName} aktif`
-              : `Kamera terputus — ${cameraStatus.cameraName}`}
-          </span>
+            title={
+              cameraStatus.connected
+                ? `Kamera siap — ${cameraStatus.cameraName}`
+                : cameraStatus.running
+                ? `${cameraStatus.cameraName} aktif`
+                : `Kamera terputus — ${cameraStatus.cameraName}`
+            }
+            aria-label={
+              cameraStatus.connected ? "Kamera terhubung" : "Kamera terputus"
+            }
+          />
         </div>
       )}
     </header>

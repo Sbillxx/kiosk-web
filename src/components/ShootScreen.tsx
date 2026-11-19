@@ -100,10 +100,6 @@ export default function ShootScreen({
             🔄 {mirrored ? "Mode Cermin" : "Flip Normal"}
           </button>
 
-          <div className="m cam-spec-badge">
-            ISO 400 · f/2.8 · 1/125 · SPASI UNTUK JEPRET
-          </div>
-
           {/* Kotak Countdown Kuning Neo-Brutalist */}
           {countdown !== null && (
             <div className="countdown-overlay">
