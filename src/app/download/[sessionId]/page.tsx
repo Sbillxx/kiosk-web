@@ -31,16 +31,55 @@ export default async function DownloadSessionPage({
       .map((f) => `/captures/raw/${sessionId}/${f}`);
   }
 
-  // 2. Fallback jika di Vercel (file lokal tidak ada di cloud):
+  let stripDownloadUrl = stripUrl;
+
+  // 2. Cek Google Apps Script Web App (Google Drive Cloud Storage)
+  let gdrivePending = false;
+  const gdriveScriptUrl =
+    process.env.GDRIVE_SCRIPT_URL ||
+    process.env.NEXT_PUBLIC_GDRIVE_SCRIPT_URL ||
+    "";
+
+  if (!stripUrl && gdriveScriptUrl) {
+    try {
+      const res = await fetch(
+        `${gdriveScriptUrl}?action=get_session&session_id=${encodeURIComponent(sessionId)}`,
+        { cache: "no-store" }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) {
+          stripUrl = data.strip_url || data.strip_download_url;
+          stripDownloadUrl = data.strip_download_url || stripUrl;
+          if (Array.isArray(data.raw_photos)) {
+            rawPhotos = data.raw_photos
+              .map(
+                (p: { direct_url?: string; download_url?: string }) =>
+                  p.direct_url || p.download_url || ""
+              )
+              .filter(Boolean);
+          }
+        } else if (data.pending) {
+          gdrivePending = true;
+        }
+      }
+    } catch (e) {
+      console.error("[DownloadPage] Error fetching Google Drive session:", e);
+    }
+  }
+
+  // 3. Fallback jika di Vercel (file lokal tidak ada di cloud):
   if (!stripUrl) {
     if (tunnelParam) {
       stripUrl = `${tunnelParam}/captures/strips/${stripFilename}`;
+      stripDownloadUrl = stripUrl;
       rawPhotos = [1, 2, 3].map(
         (num) => `${tunnelParam}/captures/raw/${sessionId}/pose_${num}_${sessionId}.jpg`
       );
     } else if (process.env.PUBLIC_TUNNEL_URL) {
       const base = process.env.PUBLIC_TUNNEL_URL.replace(/\/$/, "");
       stripUrl = `${base}/captures/strips/${stripFilename}`;
+      stripDownloadUrl = stripUrl;
       rawPhotos = [1, 2, 3].map(
         (num) => `${base}/captures/raw/${sessionId}/pose_${num}_${sessionId}.jpg`
       );
@@ -48,6 +87,7 @@ export default async function DownloadSessionPage({
       const bucket = process.env.SUPABASE_BUCKET || "photos";
       const base = process.env.SUPABASE_URL.replace(/\/$/, "");
       stripUrl = `${base}/storage/v1/object/public/${bucket}/${sessionId}/strip_${sessionId}.jpg`;
+      stripDownloadUrl = stripUrl;
       rawPhotos = [1, 2, 3].map(
         (num) => `${base}/storage/v1/object/public/${bucket}/${sessionId}/raw/pose_${num}_${sessionId}.jpg`
       );
@@ -107,8 +147,10 @@ export default async function DownloadSessionPage({
               }}
             />
             <a
-              href={stripUrl}
+              href={stripDownloadUrl || stripUrl}
               download={`photobox_${sessionId}.jpg`}
+              target="_blank"
+              rel="noopener noreferrer"
               className="b full-width"
               style={{ textDecoration: "none", fontSize: 17, minHeight: 54 }}
             >
@@ -116,9 +158,26 @@ export default async function DownloadSessionPage({
             </a>
           </>
         ) : (
-          <p className="m g" style={{ padding: 24, textAlign: "center" }}>
-            Photo strip untuk sesi ini belum tersedia.
-          </p>
+          <div style={{ padding: "32px 18px", textAlign: "center" }}>
+            <div style={{ fontSize: 32, marginBottom: 12 }}>⏳</div>
+            <p className="m" style={{ fontWeight: 700, fontSize: 16, marginBottom: 8 }}>
+              {gdrivePending
+                ? "Menyiapkan Foto dari Kamera..."
+                : "Photo strip untuk sesi ini belum tersedia"}
+            </p>
+            <p className="g" style={{ fontSize: 13, lineHeight: 1.5, margin: 0 }}>
+              {gdrivePending
+                ? "Foto sedang diunggah ke cloud. Halaman ini akan memuat ulang otomatis dalam sekejap."
+                : "Pastikan sesi foto telah selesai atau periksa kembali koneksi cloud."}
+            </p>
+            {gdrivePending && (
+              <script
+                dangerouslySetInnerHTML={{
+                  __html: "setTimeout(function(){ window.location.reload(); }, 3500);",
+                }}
+              />
+            )}
+          </div>
         )}
       </div>
 
