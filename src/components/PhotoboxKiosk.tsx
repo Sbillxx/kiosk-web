@@ -87,6 +87,26 @@ export default function PhotoboxKiosk() {
   const [title, setTitle] = useState("SUMPAH BOOT");
   const [sessionId, setSessionId] = useState<string | null>(null);
 
+  // QR Code download target state
+  const [qrMode, setQrMode] = useState<"auto" | "tunnel" | "lan" | "custom">("auto");
+  const [customQrUrl, setCustomQrUrl] = useState("");
+
+  const getEffectiveDownloadBase = useCallback(() => {
+    if (qrMode === "auto") {
+      return typeof window !== "undefined" ? window.location.origin : "";
+    }
+    if (qrMode === "tunnel") {
+      return customQrUrl.trim() || (typeof window !== "undefined" ? window.location.origin : "");
+    }
+    if (qrMode === "lan") {
+      return ""; // Python backend akan fallback ke IP LAN lokal otomatis
+    }
+    if (qrMode === "custom") {
+      return customQrUrl.trim();
+    }
+    return typeof window !== "undefined" ? window.location.origin : "";
+  }, [qrMode, customQrUrl]);
+
   // Shoot & Slots state
   const totalSlots = layout.includes("4") ? 4 : 3;
   const [slots, setSlots] = useState<(string | null)[]>([null, null, null]);
@@ -542,6 +562,7 @@ export default function PhotoboxKiosk() {
           frame_color: frameColor,
           filter,
           title,
+          download_base_url: getEffectiveDownloadBase(),
         }),
       });
       const data = await res.json();
@@ -574,6 +595,7 @@ export default function PhotoboxKiosk() {
           frame_color: frameColor,
           filter: newFilter,
           title,
+          download_base_url: getEffectiveDownloadBase(),
         }),
       });
       const data = await res.json();
@@ -659,6 +681,8 @@ export default function PhotoboxKiosk() {
             dateStr={dateStr}
             videoSource={videoSource}
             videoDevices={videoDevices}
+            qrMode={qrMode}
+            customQrUrl={customQrUrl}
             onChangeLayout={(val) => {
               setLayout(val);
               setSlots(new Array(val.includes("4") ? 4 : 3).fill(null));
@@ -667,6 +691,8 @@ export default function PhotoboxKiosk() {
             onChangeFilter={setFilter}
             onChangeTitle={setTitle}
             onChangeVideoSource={setVideoSource}
+            onChangeQrMode={setQrMode}
+            onChangeCustomQrUrl={setCustomQrUrl}
             onCancel={resetToWelcome}
             onProceedCamera={handleProceedCamera}
           />

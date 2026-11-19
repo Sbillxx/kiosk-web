@@ -3,26 +3,55 @@ import path from "path";
 
 export const dynamic = "force-dynamic";
 
+interface PageProps {
+  params: Promise<{ sessionId: string }>;
+  searchParams?: Promise<{ tunnel?: string }>;
+}
+
 export default async function DownloadSessionPage({
   params,
-}: {
-  params: Promise<{ sessionId: string }>;
-}) {
+  searchParams,
+}: PageProps) {
   const { sessionId } = await params;
+  const sp = searchParams ? await searchParams : {};
+  const tunnelParam = sp.tunnel?.replace(/\/$/, "");
 
-  // Baca folder captures/ dari proyek sibling canon7d-detected (read-only, aman jika di Vercel)
+  // 1. Baca folder captures/ dari proyek sibling canon7d-detected (jika satu PC / VPS)
   const capturesRoot = path.resolve(process.cwd(), "..", "canon7d-detected", "captures");
   const stripFilename = `strip_${sessionId}.jpg`;
   const stripExists = fs.existsSync(path.join(capturesRoot, "strips", stripFilename));
-  const stripUrl = stripExists ? `/captures/strips/${stripFilename}` : null;
+  let stripUrl = stripExists ? `/captures/strips/${stripFilename}` : null;
 
-  const rawDir = path.join(capturesRoot, "raw", sessionId);
   let rawPhotos: string[] = [];
+  const rawDir = path.join(capturesRoot, "raw", sessionId);
   if (fs.existsSync(rawDir)) {
     rawPhotos = fs
       .readdirSync(rawDir)
       .filter((f) => /\.jpe?g$/i.test(f))
       .map((f) => `/captures/raw/${sessionId}/${f}`);
+  }
+
+  // 2. Fallback jika di Vercel (file lokal tidak ada di cloud):
+  if (!stripUrl) {
+    if (tunnelParam) {
+      stripUrl = `${tunnelParam}/captures/strips/${stripFilename}`;
+      rawPhotos = [1, 2, 3].map(
+        (num) => `${tunnelParam}/captures/raw/${sessionId}/pose_${num}_${sessionId}.jpg`
+      );
+    } else if (process.env.PUBLIC_TUNNEL_URL) {
+      const base = process.env.PUBLIC_TUNNEL_URL.replace(/\/$/, "");
+      stripUrl = `${base}/captures/strips/${stripFilename}`;
+      rawPhotos = [1, 2, 3].map(
+        (num) => `${base}/captures/raw/${sessionId}/pose_${num}_${sessionId}.jpg`
+      );
+    } else if (process.env.SUPABASE_URL) {
+      const bucket = process.env.SUPABASE_BUCKET || "photos";
+      const base = process.env.SUPABASE_URL.replace(/\/$/, "");
+      stripUrl = `${base}/storage/v1/object/public/${bucket}/${sessionId}/strip_${sessionId}.jpg`;
+      rawPhotos = [1, 2, 3].map(
+        (num) => `${base}/storage/v1/object/public/${bucket}/${sessionId}/raw/pose_${num}_${sessionId}.jpg`
+      );
+    }
   }
 
   return (

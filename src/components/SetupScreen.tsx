@@ -20,11 +20,15 @@ interface SetupScreenProps {
   dateStr: string;
   videoSource: string;
   videoDevices: VideoDeviceOption[];
+  qrMode: "auto" | "tunnel" | "lan" | "custom";
+  customQrUrl: string;
   onChangeLayout: (val: LayoutType) => void;
   onChangeColor: (val: FrameColor) => void;
   onChangeFilter: (val: FilterType) => void;
   onChangeTitle: (val: string) => void;
   onChangeVideoSource: (val: string) => void;
+  onChangeQrMode: (val: "auto" | "tunnel" | "lan" | "custom") => void;
+  onChangeCustomQrUrl: (val: string) => void;
   onCancel: () => void;
   onProceedCamera: () => void;
 }
@@ -45,11 +49,15 @@ export default function SetupScreen({
   dateStr,
   videoSource,
   videoDevices,
+  qrMode,
+  customQrUrl,
   onChangeLayout,
   onChangeColor,
   onChangeFilter,
   onChangeTitle,
   onChangeVideoSource,
+  onChangeQrMode,
+  onChangeCustomQrUrl,
   onCancel,
   onProceedCamera,
 }: SetupScreenProps) {
@@ -156,6 +164,34 @@ export default function SetupScreen({
                   </option>
                 ))}
               </select>
+            </div>
+          </div>
+
+          {/* F — Target URL QR Download */}
+          <div style={{ marginTop: 14 }}>
+            <div className="m g setup-label-tight">F — Target QR Code Download</div>
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              <select
+                className="brutal-select"
+                style={{ flex: 1, minWidth: 200 }}
+                value={qrMode}
+                onChange={(e) => onChangeQrMode(e.target.value as any)}
+              >
+                <option value="auto">🌐 Otomatis (Sesuai Domain Kiosk)</option>
+                <option value="tunnel">🔗 Tunnel Publik / ngrok</option>
+                <option value="lan">📶 Wi-Fi Booth (LAN IP Lokal)</option>
+                <option value="custom">✏️ Custom Domain / URL...</option>
+              </select>
+              {(qrMode === "tunnel" || qrMode === "custom") && (
+                <input
+                  type="text"
+                  className="strip-title-input"
+                  style={{ flex: 1.5, minWidth: 220 }}
+                  placeholder={qrMode === "tunnel" ? "https://...ngrok-free.dev" : "https://domainkamu.com"}
+                  value={customQrUrl}
+                  onChange={(e) => onChangeCustomQrUrl(e.target.value)}
+                />
+              )}
             </div>
           </div>
         </div>
