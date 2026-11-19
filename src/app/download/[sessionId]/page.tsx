@@ -8,6 +8,12 @@ interface PageProps {
   searchParams?: Promise<{ tunnel?: string }>;
 }
 
+interface RawPhotoItem {
+  name: string;
+  previewUrl: string;
+  downloadUrl: string;
+}
+
 export default async function DownloadSessionPage({
   params,
   searchParams,
@@ -21,17 +27,20 @@ export default async function DownloadSessionPage({
   const stripFilename = `strip_${sessionId}.jpg`;
   const stripExists = fs.existsSync(path.join(capturesRoot, "strips", stripFilename));
   let stripUrl = stripExists ? `/captures/strips/${stripFilename}` : null;
+  let stripDownloadUrl = stripUrl;
 
-  let rawPhotos: string[] = [];
+  let rawPhotoItems: RawPhotoItem[] = [];
   const rawDir = path.join(capturesRoot, "raw", sessionId);
   if (fs.existsSync(rawDir)) {
-    rawPhotos = fs
+    const rawFiles = fs
       .readdirSync(rawDir)
-      .filter((f) => /\.jpe?g$/i.test(f))
-      .map((f) => `/captures/raw/${sessionId}/${f}`);
+      .filter((f) => /\.jpe?g$/i.test(f));
+    rawPhotoItems = rawFiles.map((f, idx) => ({
+      name: `Pose ${idx + 1}`,
+      previewUrl: `/captures/raw/${sessionId}/${f}`,
+      downloadUrl: `/captures/raw/${sessionId}/${f}`,
+    }));
   }
-
-  let stripDownloadUrl = stripUrl;
 
   // 2. Cek Google Apps Script Web App (Google Drive Cloud Storage)
   let gdrivePending = false;
@@ -52,12 +61,13 @@ export default async function DownloadSessionPage({
           stripUrl = data.strip_url || data.strip_download_url;
           stripDownloadUrl = data.strip_download_url || stripUrl;
           if (Array.isArray(data.raw_photos)) {
-            rawPhotos = data.raw_photos
-              .map(
-                (p: { direct_url?: string; download_url?: string }) =>
-                  p.direct_url || p.download_url || ""
-              )
-              .filter(Boolean);
+            rawPhotoItems = data.raw_photos.map(
+              (p: { name?: string; direct_url?: string; download_url?: string }, idx: number) => ({
+                name: p.name || `Pose ${idx + 1}`,
+                previewUrl: p.direct_url || p.download_url || "",
+                downloadUrl: p.download_url || p.direct_url || "",
+              })
+            );
           }
         } else if (data.pending) {
           gdrivePending = true;
@@ -73,150 +83,447 @@ export default async function DownloadSessionPage({
     if (tunnelParam) {
       stripUrl = `${tunnelParam}/captures/strips/${stripFilename}`;
       stripDownloadUrl = stripUrl;
-      rawPhotos = [1, 2, 3].map(
-        (num) => `${tunnelParam}/captures/raw/${sessionId}/pose_${num}_${sessionId}.jpg`
-      );
+      rawPhotoItems = [1, 2, 3].map((num) => ({
+        name: `Pose ${num}`,
+        previewUrl: `${tunnelParam}/captures/raw/${sessionId}/pose_${num}_${sessionId}.jpg`,
+        downloadUrl: `${tunnelParam}/captures/raw/${sessionId}/pose_${num}_${sessionId}.jpg`,
+      }));
     } else if (process.env.PUBLIC_TUNNEL_URL) {
       const base = process.env.PUBLIC_TUNNEL_URL.replace(/\/$/, "");
       stripUrl = `${base}/captures/strips/${stripFilename}`;
       stripDownloadUrl = stripUrl;
-      rawPhotos = [1, 2, 3].map(
-        (num) => `${base}/captures/raw/${sessionId}/pose_${num}_${sessionId}.jpg`
-      );
+      rawPhotoItems = [1, 2, 3].map((num) => ({
+        name: `Pose ${num}`,
+        previewUrl: `${base}/captures/raw/${sessionId}/pose_${num}_${sessionId}.jpg`,
+        downloadUrl: `${base}/captures/raw/${sessionId}/pose_${num}_${sessionId}.jpg`,
+      }));
     } else if (process.env.SUPABASE_URL) {
       const bucket = process.env.SUPABASE_BUCKET || "photos";
       const base = process.env.SUPABASE_URL.replace(/\/$/, "");
       stripUrl = `${base}/storage/v1/object/public/${bucket}/${sessionId}/strip_${sessionId}.jpg`;
       stripDownloadUrl = stripUrl;
-      rawPhotos = [1, 2, 3].map(
-        (num) => `${base}/storage/v1/object/public/${bucket}/${sessionId}/raw/pose_${num}_${sessionId}.jpg`
-      );
+      rawPhotoItems = [1, 2, 3].map((num) => ({
+        name: `Pose ${num}`,
+        previewUrl: `${base}/storage/v1/object/public/${bucket}/${sessionId}/raw/pose_${num}_${sessionId}.jpg`,
+        downloadUrl: `${base}/storage/v1/object/public/${bucket}/${sessionId}/raw/pose_${num}_${sessionId}.jpg`,
+      }));
     }
   }
 
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        overflowY: "auto",
-        background:
-          "linear-gradient(#16140F0d 1px,transparent 1px) 0 0/32px 32px,linear-gradient(90deg,#16140F0d 1px,transparent 1px) 0 0/32px 32px,#F1ECE2",
-        color: "#16140F",
-        padding: "28px 18px 48px",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-      }}
-    >
-      <div style={{ textAlign: "center", marginBottom: 24, maxWidth: 440 }}>
-        <div
-          className="m"
-          style={{
-            display: "inline-block",
-            background: "#F2D544",
-            border: "2px solid #16140F",
-            padding: "4px 12px",
-            marginBottom: 12,
-          }}
-        >
-          SUMPAH BOOT
-        </div>
-        <h1 style={{ fontSize: 34, lineHeight: 1.05, marginBottom: 8 }}>
-          Foto kamu siap!
-        </h1>
-        <p className="g" style={{ fontSize: 15 }}>
-          Tekan tombol di bawah untuk menyimpan Photo Strip &amp; foto asli ke galeri HP.
-        </p>
-      </div>
+    <>
+      {/* Reset overflow body khusus di halaman unduh agar scrolling mobile sangat lancar & tidak macet */}
+      <style>{`
+        html, body {
+          overflow-y: auto !important;
+          overflow-x: hidden !important;
+          height: auto !important;
+          min-height: 100vh !important;
+          background-color: #F1ECE2 !important;
+          background-image: 
+            linear-gradient(rgba(22, 20, 15, 0.05) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(22, 20, 15, 0.05) 1px, transparent 1px) !important;
+          background-size: 28px 28px !important;
+          -webkit-overflow-scrolling: touch !important;
+        }
 
-      <div
-        className="st"
-        style={{ width: "100%", maxWidth: 400, marginBottom: 24, gap: 16 }}
-      >
-        {stripUrl ? (
-          <>
-            <img
-              src={stripUrl}
-              alt="Photo Strip HD"
+        .dl-wrap {
+          width: 100%;
+          min-height: 100vh;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          padding: 24px 16px 64px;
+          box-sizing: border-box;
+          color: #16140F;
+        }
+
+        .dl-card {
+          width: 100%;
+          max-width: 420px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 20px;
+        }
+
+        .dl-strip-frame {
+          width: 100%;
+          max-width: 320px;
+          background: #FFFFFF;
+          border: 3px solid #16140F;
+          box-shadow: 8px 8px 0 #16140F;
+          padding: 8px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          box-sizing: border-box;
+          transition: transform 0.15s ease;
+        }
+
+        .dl-strip-img {
+          width: 100%;
+          height: auto;
+          display: block;
+          max-height: 68vh;
+          object-fit: contain;
+        }
+
+        .dl-btn-primary {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+          width: 100%;
+          background: #FF5C35;
+          color: #FFFFFF;
+          border: 3px solid #16140F;
+          box-shadow: 5px 5px 0 #16140F;
+          padding: 15px 18px;
+          font-family: inherit;
+          font-size: 15px;
+          font-weight: 800;
+          letter-spacing: 0.03em;
+          text-transform: uppercase;
+          text-decoration: none;
+          cursor: pointer;
+          box-sizing: border-box;
+          transition: all 0.12s ease;
+        }
+
+        .dl-btn-primary:hover {
+          background: #EE4E27;
+          box-shadow: 6px 6px 0 #16140F;
+        }
+
+        .dl-btn-primary:active {
+          transform: translate(2px, 2px);
+          box-shadow: 3px 3px 0 #16140F;
+        }
+
+        .dl-btn-secondary {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          width: 100%;
+          background: #FFFFFF;
+          color: #16140F;
+          border: 2px solid #16140F;
+          box-shadow: 4px 4px 0 #16140F;
+          padding: 12px 16px;
+          font-family: inherit;
+          font-size: 13px;
+          font-weight: 700;
+          text-decoration: none;
+          cursor: pointer;
+          box-sizing: border-box;
+          transition: all 0.12s ease;
+        }
+
+        .dl-btn-secondary:hover {
+          background: #FFFDEB;
+        }
+
+        .dl-btn-secondary:active {
+          transform: translate(2px, 2px);
+          box-shadow: 2px 2px 0 #16140F;
+        }
+
+        .dl-hint-box {
+          background: #FFFEEA;
+          border: 2px dashed #16140F;
+          padding: 10px 14px;
+          font-size: 12px;
+          line-height: 1.5;
+          color: #4B463B;
+          width: 100%;
+          box-sizing: border-box;
+          border-radius: 2px;
+        }
+
+        .dl-raw-section {
+          width: 100%;
+          margin-top: 8px;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+
+        .dl-raw-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 10px;
+          width: 100%;
+        }
+
+        .dl-raw-item {
+          display: flex;
+          flex-direction: column;
+          background: #FFFFFF;
+          border: 2px solid #16140F;
+          box-shadow: 4px 4px 0 #16140F;
+          overflow: hidden;
+          text-decoration: none;
+          color: #16140F;
+          transition: transform 0.12s ease;
+        }
+
+        .dl-raw-item:hover {
+          transform: translateY(-2px);
+        }
+
+        .dl-raw-thumb {
+          width: 100%;
+          aspect-ratio: 1 / 1;
+          object-fit: cover;
+          display: block;
+          background: #E8E2D5;
+        }
+
+        .dl-raw-btn {
+          background: #F2D544;
+          border-top: 2px solid #16140F;
+          padding: 6px 2px;
+          font-size: 11px;
+          font-weight: 800;
+          text-align: center;
+          text-transform: uppercase;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 3px;
+        }
+
+        .dl-loading-card {
+          width: 100%;
+          max-width: 360px;
+          background: #FFFFFF;
+          border: 3px solid #16140F;
+          box-shadow: 8px 8px 0 #16140F;
+          padding: 36px 20px;
+          text-align: center;
+          box-sizing: border-box;
+        }
+
+        .dl-pulse-dot {
+          display: inline-block;
+          width: 14px;
+          height: 14px;
+          border-radius: 50%;
+          background: #FF5C35;
+          border: 2px solid #16140F;
+          animation: pulseAnim 1.2s infinite ease-in-out;
+        }
+
+        @keyframes pulseAnim {
+          0%, 100% { transform: scale(0.85); opacity: 0.6; }
+          50% { transform: scale(1.3); opacity: 1; }
+        }
+      `}</style>
+
+      <main className="dl-wrap">
+        <div className="dl-card">
+          {/* Header */}
+          <div style={{ textAlign: "center", width: "100%" }}>
+            <div
               style={{
-                width: "100%",
-                maxHeight: "62vh",
-                objectFit: "contain",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                background: "#F2D544",
                 border: "2px solid #16140F",
-                display: "block",
+                boxShadow: "3px 3px 0 #16140F",
+                padding: "4px 12px",
+                fontSize: 12,
+                fontWeight: 800,
+                letterSpacing: "0.06em",
+                marginBottom: 10,
               }}
-            />
-            <a
-              href={stripDownloadUrl || stripUrl}
-              download={`photobox_${sessionId}.jpg`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="b full-width"
-              style={{ textDecoration: "none", fontSize: 17, minHeight: 54 }}
             >
-              📥 UNDUH PHOTO STRIP HD
-            </a>
-          </>
-        ) : (
-          <div style={{ padding: "32px 18px", textAlign: "center" }}>
-            <div style={{ fontSize: 32, marginBottom: 12 }}>⏳</div>
-            <p className="m" style={{ fontWeight: 700, fontSize: 16, marginBottom: 8 }}>
-              {gdrivePending
-                ? "Menyiapkan Foto dari Kamera..."
-                : "Photo strip untuk sesi ini belum tersedia"}
-            </p>
-            <p className="g" style={{ fontSize: 13, lineHeight: 1.5, margin: 0 }}>
-              {gdrivePending
-                ? "Foto sedang diunggah ke cloud. Halaman ini akan memuat ulang otomatis dalam sekejap."
-                : "Pastikan sesi foto telah selesai atau periksa kembali koneksi cloud."}
-            </p>
-            {gdrivePending && (
-              <script
-                dangerouslySetInnerHTML={{
-                  __html: "setTimeout(function(){ window.location.reload(); }, 3500);",
-                }}
-              />
-            )}
-          </div>
-        )}
-      </div>
+              <span>SUMPAH BOOT</span>
+              <span>•</span>
+              <span style={{ fontFamily: "monospace" }}>SESI #{sessionId}</span>
+            </div>
 
-      {rawPhotos.length > 0 && (
-        <div style={{ width: "100%", maxWidth: 400 }}>
-          <div className="m g" style={{ marginBottom: 10 }}>
-            Foto Individual ({rawPhotos.length})
+            <h1
+              style={{
+                fontSize: "clamp(24px, 5.5vw, 32px)",
+                fontWeight: 800,
+                lineHeight: 1.1,
+                margin: "4px 0 6px",
+              }}
+            >
+              Foto Kamu Sudah Siap!
+            </h1>
+            <p
+              style={{
+                fontSize: "clamp(13px, 3.2vw, 14px)",
+                color: "#6B6557",
+                margin: 0,
+                lineHeight: 1.4,
+              }}
+            >
+              Simpan Photo Strip HD dan foto mentah asli ke galeri HP.
+            </p>
           </div>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(3, 1fr)",
-              gap: 10,
-            }}
-          >
-            {rawPhotos.map((p, idx) => (
-              <a
-                key={p}
-                href={p}
-                download={`pose_${idx + 1}_${sessionId}.jpg`}
+
+          {/* Photo Strip Area */}
+          {stripUrl ? (
+            <>
+              <div className="dl-strip-frame">
+                <img
+                  src={stripUrl}
+                  alt={`Photo Strip Sesi ${sessionId}`}
+                  className="dl-strip-img"
+                />
+              </div>
+
+              {/* Action Buttons */}
+              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 10 }}>
+                <a
+                  href={stripDownloadUrl || stripUrl}
+                  download={`sumpahboot_strip_${sessionId}.jpg`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="dl-btn-primary"
+                >
+                  <span style={{ fontSize: 18 }}>📥</span>
+                  <span>Unduh Photo Strip HD</span>
+                </a>
+
+                <div className="dl-hint-box">
+                  <strong>💡 Tips Galeri HP:</strong> Kamu juga bisa <strong>tekan &amp; tahan gambar di atas</strong> selama 1 detik, lalu pilih <em>&quot;Simpan Gambar&quot;</em> / <em>&quot;Save to Photos&quot;</em>.
+                </div>
+              </div>
+
+              {/* Raw Photos Area */}
+              {rawPhotoItems.length > 0 && (
+                <div className="dl-raw-section">
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      borderBottom: "2px solid #16140F",
+                      paddingBottom: 6,
+                    }}
+                  >
+                    <span style={{ fontWeight: 800, fontSize: 13, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                      📸 Foto Mentah / Pose ({rawPhotoItems.length})
+                    </span>
+                    <span style={{ fontSize: 11, color: "#6B6557" }}>
+                      Resolusi Penuh
+                    </span>
+                  </div>
+
+                  <div className="dl-raw-grid">
+                    {rawPhotoItems.map((item, idx) => (
+                      <a
+                        key={idx}
+                        href={item.downloadUrl}
+                        download={`sumpahboot_${sessionId}_pose_${idx + 1}.jpg`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="dl-raw-item"
+                        title={`Unduh ${item.name}`}
+                      >
+                        <img
+                          src={item.previewUrl}
+                          alt={item.name}
+                          className="dl-raw-thumb"
+                          loading="lazy"
+                        />
+                        <div className="dl-raw-btn">
+                          <span>⬇️</span>
+                          <span>Pose {idx + 1}</span>
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            /* Pending / Not Ready State */
+            <div className="dl-loading-card">
+              <div style={{ marginBottom: 16 }}>
+                <span className="dl-pulse-dot" />
+              </div>
+              <h2
                 style={{
-                  display: "block",
-                  border: "2px solid #16140F",
-                  boxShadow: "4px 4px 0 #16140F",
-                  aspectRatio: "1",
-                  overflow: "hidden",
-                  background: "#fff",
+                  fontSize: 18,
+                  fontWeight: 800,
+                  margin: "0 0 8px",
+                  lineHeight: 1.2,
                 }}
               >
-                <img
-                  src={p}
-                  alt={`Pose ${idx + 1}`}
-                  style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                />
-              </a>
-            ))}
+                {gdrivePending
+                  ? "Menyiapkan Foto dari Studio..."
+                  : "Foto Sesi Sedang Diproses..."}
+              </h2>
+              <p
+                style={{
+                  fontSize: 13,
+                  color: "#6B6557",
+                  lineHeight: 1.5,
+                  margin: "0 0 16px",
+                }}
+              >
+                {gdrivePending
+                  ? "Kamera sedang mengunggah Photo Strip ke cloud. Halaman ini akan memuat otomatis dalam sekejap."
+                  : "Mohon tunggu sebentar, hasil jepretan kamu sedang dirangkai ke dalam frame."}
+              </p>
+
+              <button
+                type="button"
+                onClick={undefined}
+                className="dl-btn-secondary"
+                id="btn-manual-reload"
+              >
+                🔄 Refresh Halaman
+              </button>
+
+              <script
+                dangerouslySetInnerHTML={{
+                  __html: `
+                    var btn = document.getElementById('btn-manual-reload');
+                    if (btn) {
+                      btn.onclick = function() { window.location.reload(); };
+                    }
+                    setTimeout(function() {
+                      window.location.reload();
+                    }, 3500);
+                  `,
+                }}
+              />
+            </div>
+          )}
+
+          {/* Footer Branding */}
+          <div
+            style={{
+              textAlign: "center",
+              marginTop: 18,
+              paddingTop: 16,
+              borderTop: "1px dashed rgba(22, 20, 15, 0.25)",
+              width: "100%",
+            }}
+          >
+            <p
+              style={{
+                fontFamily: "monospace",
+                fontSize: 11,
+                color: "#8C8575",
+                margin: 0,
+                letterSpacing: "0.04em",
+              }}
+            >
+              SUMPAH BOOT STUDIO • TOUCHSCREEN PHOTOBOX
+            </p>
           </div>
         </div>
-      )}
-    </main>
+      </main>
+    </>
   );
 }
