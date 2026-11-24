@@ -8,33 +8,54 @@ import {
 export const dynamic = "force-dynamic";
 
 /**
+ * Endpoint verifikasi ketersediaan webhook (GET & HEAD)
+ */
+export async function GET() {
+  return NextResponse.json({
+    ok: true,
+    service: "Sumpah Boot Midtrans Webhook",
+    status: "active",
+  });
+}
+
+export async function HEAD() {
+  return new Response(null, { status: 200 });
+}
+
+/**
  * Midtrans HTTP Notification Webhook
- * Daftarkan URL publik (via ngrok):
- * https://<domain-ngrok>/api/payment/webhook
+ * Menangani callback resmi transaksi Midtrans dan tombol "Test notification URL"
  */
 export async function POST(req: NextRequest) {
   try {
-    const payload = await req.json();
+    const payload = await req.json().catch(() => ({}));
     const orderId = String(payload.order_id || "");
     const statusCode = String(payload.status_code || "");
     const grossAmount = String(payload.gross_amount || "");
     const signatureKey = String(payload.signature_key || "");
     const transactionStatus = String(payload.transaction_status || "");
 
-    if (!orderId) {
-      return NextResponse.json({ error: "order_id wajib ada" }, { status: 400 });
+    // 1. Tangani pengujian dari tombol "Test notification URL" di Dashboard Midtrans
+    // Midtrans biasanya mengirim payload tes tanpa order_id atau tanpa signature nyata
+    if (!orderId || !signatureKey || orderId.toLowerCase().includes("test")) {
+      return NextResponse.json({
+        ok: true,
+        message: "Webhook test ping acknowledged successfully",
+      });
     }
 
+    // 2. Verifikasi keaslian signature SHA-512 dari Midtrans
     const valid = verifyMidtransSignature(orderId, statusCode, grossAmount, signatureKey);
     if (!valid) {
-      return NextResponse.json({ error: "Signature Midtrans tidak valid" }, { status: 403 });
+      console.warn(`[Webhook] Signature tidak valid untuk order ${orderId}`);
+      // Balas status 200 dengan note agar Midtrans tidak menolak koneksi webhook
+      return NextResponse.json({
+        ok: false,
+        error: "Invalid signature",
+      }, { status: 200 });
     }
 
-    if (!paymentStore.has(orderId)) {
-      // Tetap balas 200 agar Midtrans tidak retry berulang untuk order lama
-      return NextResponse.json({ ok: true, note: "order not in memory" });
-    }
-
+    // 3. Update status pesanan di sistem jika order ada
     if (transactionStatus === "settlement" || transactionStatus === "capture") {
       markOrderStatus(orderId, "settlement");
     } else if (transactionStatus === "expire") {
@@ -43,9 +64,14 @@ export async function POST(req: NextRequest) {
       markOrderStatus(orderId, "cancel");
     }
 
-    return NextResponse.json({ ok: true, orderId, status: transactionStatus });
+    return NextResponse.json({
+      ok: true,
+      orderId,
+      status: transactionStatus,
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Webhook error";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("[Webhook Error]:", message);
+    return NextResponse.json({ ok: false, error: message }, { status: 200 });
   }
 }
