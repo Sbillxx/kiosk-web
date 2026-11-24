@@ -115,6 +115,38 @@ export default function PaymentScreen({
             <div className="m g" style={{ fontSize: 11, textAlign: "center" }}>
               {order ? `ORDER: ${order.orderId}` : "Menunggu order…"}
             </div>
+
+            {order?.qrActionUrl && order.mode === "midtrans_sandbox" && !isPaid && (
+              <div style={{ marginTop: 10, width: "100%" }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (order?.qrActionUrl) {
+                      navigator.clipboard.writeText(order.qrActionUrl);
+                      alert(
+                        "URL QRIS Midtrans berhasil disalin!\n\nBuka tab simulator Midtrans, lalu paste (Ctrl+V) ke kolom 'QR Code Image Url' dan klik 'Scan QR'."
+                      );
+                    }
+                  }}
+                  className="b"
+                  style={{
+                    fontSize: 11,
+                    padding: "8px 10px",
+                    background: "#F2D544",
+                    cursor: "pointer",
+                    width: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 6,
+                    fontWeight: 700,
+                  }}
+                >
+                  <span>📋</span>
+                  <span>Salin URL Simulator Midtrans</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>

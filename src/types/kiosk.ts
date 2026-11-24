@@ -30,6 +30,7 @@ export interface PaymentOrder {
   status: "pending" | "settlement" | "expired" | "cancel";
   qrUrl: string;
   qrString?: string;
+  qrActionUrl?: string;
   expiryTime: string;
   mode: "midtrans_live" | "midtrans_sandbox" | "demo";
   createdAt: number;

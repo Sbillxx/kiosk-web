@@ -78,7 +78,8 @@ export async function createQrisOrder(customAmount?: number): Promise<PaymentOrd
       ? data.actions.find((a: { name?: string }) => a.name === "generate-qr-code")
       : null;
 
-    let qrUrl = qrAction?.url || "";
+    const qrActionUrl = qrAction?.url || "";
+    let qrUrl = qrActionUrl;
     const qrString: string | undefined = data.qr_string;
 
     // Jika qr_string tersedia, render ke dataURL lokal agar 0ms load di browser kiosk
@@ -96,6 +97,7 @@ export async function createQrisOrder(customAmount?: number): Promise<PaymentOrd
       status: "pending",
       qrUrl,
       qrString,
+      qrActionUrl,
       expiryTime: data.expiry_time || expiryDate.toISOString(),
       mode: cfg.isProd ? "midtrans_live" : "midtrans_sandbox",
       createdAt: Date.now(),
