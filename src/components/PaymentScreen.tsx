@@ -44,7 +44,7 @@ export default function PaymentScreen({
             Scan QRIS,<br />
             langsung <span className="hl">foto.</span>
           </h1>
-          <p className="g" style={{ fontSize: 19, lineHeight: 1.45 }}>
+          <p className="g" style={{ fontSize: 22, lineHeight: 1.45 }}>
             Buka GoPay, OVO, Dana, ShopeePay, atau m-Banking lalu scan kode QR di samping.
           </p>
 
@@ -92,7 +92,7 @@ export default function PaymentScreen({
         <div className="payment-right">
           <div className="qris-card">
             <div className="qris-header">
-              <strong style={{ fontSize: 22, letterSpacing: "0.06em" }}>QRIS</strong>
+              <strong style={{ fontSize: 26, letterSpacing: "0.06em" }}>QRIS</strong>
               <span className="m qris-mode-badge">
                 {order?.mode === "midtrans_live"
                   ? "LIVE"
@@ -112,12 +112,12 @@ export default function PaymentScreen({
               )}
             </div>
 
-            <div className="m g" style={{ fontSize: 11, textAlign: "center" }}>
+            <div className="m g" style={{ fontSize: 13, textAlign: "center", fontWeight: 700 }}>
               {order ? `ORDER: ${order.orderId}` : "Menunggu order…"}
             </div>
 
             {order?.qrActionUrl && order.mode === "midtrans_sandbox" && !isPaid && (
-              <div style={{ marginTop: 10, width: "100%" }}>
+              <div style={{ marginTop: 12, width: "100%" }}>
                 <button
                   type="button"
                   onClick={() => {
@@ -130,16 +130,19 @@ export default function PaymentScreen({
                   }}
                   className="b"
                   style={{
-                    fontSize: 11,
-                    padding: "8px 10px",
+                    fontSize: 13,
+                    padding: "12px 14px",
                     background: "#F2D544",
+                    color: "var(--ink)",
                     cursor: "pointer",
                     width: "100%",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    gap: 6,
+                    gap: 8,
                     fontWeight: 700,
+                    boxShadow: "4px 4px 0 var(--ink)",
+                    border: "2px solid var(--ink)",
                   }}
                 >
                   <span>📋</span>

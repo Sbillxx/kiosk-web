@@ -52,9 +52,9 @@ export default function ResultScreen({
                 />
               ) : (
                 <div className="result-strip-mock">
-                  <b style={{ height: 132, background: "linear-gradient(135deg,#FF5A36,#F2D544)", filter: cssFilter }} />
-                  <b style={{ height: 132, background: "linear-gradient(135deg,#2B3DE0,#9DA8FF)", filter: cssFilter }} />
-                  <b style={{ height: 132, background: "linear-gradient(135deg,#16140F,#6B6558)", filter: cssFilter }} />
+                  <b style={{ height: 165, background: "linear-gradient(135deg,#FF5A36,#F2D544)", filter: cssFilter }} />
+                  <b style={{ height: 165, background: "linear-gradient(135deg,#2B3DE0,#9DA8FF)", filter: cssFilter }} />
+                  <b style={{ height: 165, background: "linear-gradient(135deg,#16140F,#6B6558)", filter: cssFilter }} />
                   <div className="m strip-foot">
                     <span>{title.trim() || "Sumpah Boot"}</span>
                     <span className="g">{dateStr}</span>
@@ -80,7 +80,7 @@ export default function ResultScreen({
               {qrUrl ? (
                 <img src={qrUrl} alt="QR Code Download" />
               ) : (
-                <svg width="175" height="175" viewBox="0 0 21 21" role="img" aria-label="QR contoh">
+                <svg width="210" height="210" viewBox="0 0 21 21" role="img" aria-label="QR contoh">
                   <path
                     fill="#16140F"
                     fillRule="evenodd"

@@ -31,9 +31,9 @@ export default function WelcomeScreen({ dateStr, onStart }: WelcomeScreenProps) 
           <div className="welcome-strip-wrap">
             <div className="tape tape-welcome" />
             <div className="st">
-              <b style={{ height: 142, background: "linear-gradient(135deg,#FF5A36,#F2D544)" }} />
-              <b style={{ height: 142, background: "linear-gradient(135deg,#2B3DE0,#9DA8FF)" }} />
-              <b style={{ height: 142, background: "linear-gradient(135deg,#16140F,#6B6558)" }} />
+              <b style={{ height: 175, background: "linear-gradient(135deg,#FF5A36,#F2D544)" }} />
+              <b style={{ height: 175, background: "linear-gradient(135deg,#2B3DE0,#9DA8FF)" }} />
+              <b style={{ height: 175, background: "linear-gradient(135deg,#16140F,#6B6558)" }} />
               <div className="m strip-foot">
                 <span>Sumpah Boot</span>
                 <span className="g">{dateStr}</span>
