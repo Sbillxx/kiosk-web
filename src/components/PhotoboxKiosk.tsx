@@ -82,7 +82,7 @@ export default function PhotoboxKiosk() {
 
   // Setup & Session state
   const [layout, setLayout] = useState<LayoutType>("strip_3");
-  const [frameColor, setFrameColor] = useState<FrameColor>("white");
+  const [frameColor, setFrameColor] = useState<FrameColor>("archive");
   const [filter, setFilter] = useState<FilterType>("original");
   const [title, setTitle] = useState("SUMPAH BOOT");
   const [sessionId, setSessionId] = useState<string | null>(null);

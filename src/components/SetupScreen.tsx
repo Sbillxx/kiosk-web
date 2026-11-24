@@ -33,7 +33,7 @@ interface SetupScreenProps {
   onProceedCamera: () => void;
 }
 
-const FRAME_COLORS: FrameColor[] = ["white", "black", "pink", "beige", "sage"];
+const FRAME_COLORS: FrameColor[] = ["archive", "white", "black", "pink", "beige", "sage"];
 const FILTERS: { val: FilterType; label: string }[] = [
   { val: "original", label: "ORIGINAL" },
   { val: "bw", label: "B&W" },
@@ -110,11 +110,24 @@ export default function SetupScreen({
                   <button
                     className={`color-swatch ${frameColor === c ? "active" : ""}`}
                     aria-label={FRAME_STYLE_MAP[c].label}
-                    style={{ background: FRAME_STYLE_MAP[c].bg }}
+                    style={{
+                      background: FRAME_STYLE_MAP[c].bg,
+                      position: "relative",
+                      border: c === "archive" ? "2.5px solid #EDE5D8" : undefined,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
                     type="button"
                     onClick={() => onChangeColor(c)}
-                  />
-                  <span className="m g swatch-name">{FRAME_STYLE_MAP[c].label}</span>
+                  >
+                    {c === "archive" && (
+                      <span style={{ color: "#EDE5D8", fontSize: 20, lineHeight: 1 }}>★</span>
+                    )}
+                  </button>
+                  <span className="m g swatch-name" style={c === "archive" ? { color: "#FF5A36", fontWeight: 700 } : undefined}>
+                    {FRAME_STYLE_MAP[c].label}
+                  </span>
                 </div>
               ))}
             </div>
@@ -207,8 +220,25 @@ export default function SetupScreen({
 
           <div
             className="st setup-preview-strip"
-            style={{ background: theme.bg, color: theme.text }}
+            style={{
+              background: theme.bg,
+              color: theme.text,
+              border: frameColor === "archive" ? "2.5px solid #EDE5D8" : undefined,
+              boxShadow: frameColor === "archive" ? "10px 10px 0 #BC3E3F" : undefined,
+              position: "relative",
+            }}
           >
+            {frameColor === "archive" && (
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, padding: "0 2px" }}>
+                <span style={{ fontSize: 9, fontFamily: "var(--font-mono)", fontWeight: 700, color: "#EDE5D8" }}>
+                  CODE: 012345
+                </span>
+                <span style={{ fontSize: 10, letterSpacing: -1, color: "#EDE5D8" }}>
+                  ||| | |||| | ||
+                </span>
+              </div>
+            )}
+
             <div className={`preview-slots-box ${isGrid ? "is-grid" : ""}`}>
               {Array.from({ length: count }).map((_, i) => (
                 <b
@@ -217,14 +247,27 @@ export default function SetupScreen({
                     height: isGrid ? 84 : count === 4 ? 74 : 102,
                     background: SAMPLE_GRADIENTS[i % SAMPLE_GRADIENTS.length],
                     filter: cssFilter,
+                    border: frameColor === "archive" ? "1.5px solid #333" : undefined,
                   }}
                 />
               ))}
             </div>
-            <div className="m strip-foot">
-              <span>{title.trim() || "SUMPAH BOOT"}</span>
-              <span className="g">{dateStr}</span>
-            </div>
+
+            {frameColor === "archive" ? (
+              <div style={{ marginTop: 8, textAlign: "left", lineHeight: 1.1 }}>
+                <div style={{ fontSize: 13, fontWeight: 800, color: "#BC3E3F", letterSpacing: "0.08em" }}>
+                  ARCHIVE
+                </div>
+                <div style={{ fontSize: 14, fontWeight: 800, color: "#EDE5D8", letterSpacing: "0.08em", marginLeft: 6 }}>
+                  MEMORY
+                </div>
+              </div>
+            ) : (
+              <div className="m strip-foot">
+                <span>{title.trim() || "SUMPAH BOOT"}</span>
+                <span className="g">{dateStr}</span>
+              </div>
+            )}
           </div>
 
           <button

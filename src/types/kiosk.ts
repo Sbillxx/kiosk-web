@@ -9,7 +9,7 @@ export type ScreenName =
 
 export type LayoutType = "strip_3" | "strip_4" | "grid_4";
 
-export type FrameColor = "white" | "black" | "pink" | "beige" | "sage";
+export type FrameColor = "archive" | "white" | "black" | "pink" | "beige" | "sage";
 
 export type FilterType = "original" | "bw" | "vintage" | "cool";
 
@@ -37,7 +37,8 @@ export interface PaymentOrder {
   paidAt?: number;
 }
 
-export const FRAME_STYLE_MAP: Record<FrameColor, { bg: string; text: string; label: string }> = {
+export const FRAME_STYLE_MAP: Record<FrameColor, { bg: string; text: string; label: string; isSpecial?: boolean }> = {
+  archive: { bg: "#161614", text: "#EDE5D8", label: "ARCHIVE ★", isSpecial: true },
   white: { bg: "#ffffff", text: "#16140F", label: "Putih" },
   black: { bg: "#181818", text: "#F1ECE2", label: "Hitam" },
   pink: { bg: "#F7D6D0", text: "#16140F", label: "Rose" },
