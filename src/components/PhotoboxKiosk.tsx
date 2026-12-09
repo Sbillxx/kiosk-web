@@ -571,7 +571,10 @@ export default function PhotoboxKiosk() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [screen, handleTriggerCapture]);
 
-  const generateClientFallbackStrip = async (targetFilter: FilterType) => {
+  const generateClientFallbackStrip = async (
+    targetFilter: FilterType,
+    onlyStrip: boolean = false
+  ) => {
     const validPhotos = slots.filter((s): s is string => Boolean(s));
     const dataStrip = await buildClientStrip({
       photoUrls: validPhotos,
@@ -582,24 +585,33 @@ export default function PhotoboxKiosk() {
       dateStr,
     });
 
-    const activeSid = sessionId || `WC-${Date.now()}`;
-    if (!sessionId) {
-      setSessionId(activeSid);
-    }
+    let activeSid = sessionId || "";
 
-    // Upload strip & foto asli ke Google Drive agar bisa di-scan dan didownload lewat HP
+    // Upload strip & foto asli berurutan ke 1 folder Google Drive (WC-0001, WC-0002, dst.)
     try {
-      await fetch("/api/cloud/upload-session", {
+      const res = await fetch("/api/cloud/upload-session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          sessionId: activeSid,
+          sessionId: activeSid || null,
           stripDataUrl: dataStrip,
-          photoDataUrls: validPhotos,
+          photoDataUrls: onlyStrip ? [] : validPhotos,
         }),
       });
+      if (res.ok) {
+        const upData = await res.json();
+        if (upData?.sessionId) {
+          activeSid = upData.sessionId;
+          setSessionId(activeSid);
+        }
+      }
     } catch (err) {
       console.error("[Webcam Cloud Upload] Gagal:", err);
+    }
+
+    if (!activeSid) {
+      activeSid = `WC-${Date.now()}`;
+      setSessionId(activeSid);
     }
 
     // Jika dibuka di localhost, arahkan QR ke domain publik Vercel agar HP bisa scan & download dari Google Drive
@@ -703,7 +715,7 @@ export default function PhotoboxKiosk() {
         }
       }
       if (slots.some((s) => s !== null)) {
-        await generateClientFallbackStrip(newFilter);
+        await generateClientFallbackStrip(newFilter, true);
       }
     } finally {
       setUpdatingFilter(false);
