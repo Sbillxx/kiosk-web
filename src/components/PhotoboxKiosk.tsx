@@ -17,6 +17,8 @@ import {
   playShutterSound,
   playSuccessChime,
 } from "@/lib/audio";
+import { buildClientStrip, captureWebcamFrame } from "@/lib/clientStrip";
+import QRCode from "qrcode";
 import type {
   CameraStatus,
   FilterType,
@@ -81,8 +83,8 @@ export default function PhotoboxKiosk() {
   const sseRef = useRef<EventSource | null>(null);
 
   // Setup & Session state
-  const [layout, setLayout] = useState<LayoutType>("strip_3");
-  const [frameColor, setFrameColor] = useState<FrameColor>("archive");
+  const [layout, setLayout] = useState<LayoutType>("strip_4");
+  const [frameColor, setFrameColor] = useState<FrameColor>("newspaper");
   const [filter, setFilter] = useState<FilterType>("original");
   const [title, setTitle] = useState("SUMPAH BOOT");
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -116,7 +118,7 @@ export default function PhotoboxKiosk() {
   const [countdown, setCountdown] = useState<number | null>(null);
   const [shotPreview, setShotPreview] = useState<{ url: string; slotNum: string } | null>(null);
   const [flashActive, setFlashActive] = useState(false);
-  const [mirrored, setMirrored] = useState(false);
+  const [mirrored, setMirrored] = useState(true);
 
   // Global 3-minute timer (180s)
   const [secondsLeft, setSecondsLeft] = useState(180);
@@ -241,7 +243,7 @@ export default function PhotoboxKiosk() {
       return;
     }
 
-    if (videoSource === "dcc_usb") {
+    if (videoSource === "dcc_usb" && cameraStatus.running) {
       stopCameraStream();
       let active = true;
       const tick = () => {
@@ -260,7 +262,10 @@ export default function PhotoboxKiosk() {
     let cancelled = false;
     async function startHdmi() {
       if (!navigator.mediaDevices?.getUserMedia) return;
-      const targetId = videoSource === "auto" ? preferredVideoId : videoSource;
+      const targetId =
+        videoSource === "auto" || videoSource === "dcc_usb"
+          ? preferredVideoId
+          : videoSource;
       const constraints: MediaStreamConstraints = {
         video: targetId
           ? { deviceId: { exact: targetId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
@@ -286,7 +291,7 @@ export default function PhotoboxKiosk() {
       cancelled = true;
       stopCameraStream();
     };
-  }, [screen, videoSource, preferredVideoId, stopCameraStream]);
+  }, [screen, videoSource, preferredVideoId, cameraStatus.running, stopCameraStream]);
 
   // ================= GLOBAL 3-MINUTE SESSION TIMER =================
   useEffect(() => {
@@ -448,54 +453,80 @@ export default function PhotoboxKiosk() {
 
   const executeSlotCapture = useCallback(
     async (slotIdx: number, retakeFlag: boolean) => {
-      try {
-        const { apiBase } = getHardwareEndpoints();
-        const res = await fetch(`${apiBase}/capture`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ slot_index: slotIdx }),
+      const finalizeSlot = async (updatedSlots: (string | null)[], previewUrl: string) => {
+        setSlots(updatedSlots);
+        setShotPreview({
+          url: previewUrl,
+          slotNum: String(slotIdx + 1).padStart(2, "0"),
         });
-        const data = await res.json();
+        playSuccessChime();
 
-        if (data.success && data.photo_url) {
-          const updatedSlots: (string | null)[] = (data.slots || []).map((s: string | null) =>
-            resolveAssetUrl(s)
-          );
-          setSlots(updatedSlots);
-          setShotPreview({
-            url: `${resolveAssetUrl(data.photo_url)}?t=${Date.now()}`,
-            slotNum: String(slotIdx + 1).padStart(2, "0"),
-          });
-          playSuccessChime();
+        await new Promise((r) => setTimeout(r, 1600));
+        setShotPreview(null);
+        setIsCapturing(false);
 
-          await new Promise((r) => setTimeout(r, 1600));
-          setShotPreview(null);
-          setIsCapturing(false);
-
-          if (retakeFlag) {
-            setIsRetakeMode(false);
-            if (updatedSlots.every((s) => s !== null)) {
-              setScreen("review");
-            } else {
-              const nextEmpty = updatedSlots.findIndex((s) => s === null);
-              setActiveSlotIndex(nextEmpty !== -1 ? nextEmpty : 0);
-            }
-          } else if (data.all_slots_filled) {
+        const allFilled = updatedSlots.every((s) => s !== null);
+        if (retakeFlag) {
+          setIsRetakeMode(false);
+          if (allFilled) {
             setScreen("review");
           } else {
             const nextEmpty = updatedSlots.findIndex((s) => s === null);
-            setActiveSlotIndex(nextEmpty !== -1 ? nextEmpty : slotIdx + 1);
+            setActiveSlotIndex(nextEmpty !== -1 ? nextEmpty : 0);
           }
+        } else if (allFilled) {
+          setScreen("review");
         } else {
-          alert("Gagal mengambil foto: " + (data.error || "Timeout"));
-          setIsCapturing(false);
+          const nextEmpty = updatedSlots.findIndex((s) => s === null);
+          setActiveSlotIndex(nextEmpty !== -1 ? nextEmpty : slotIdx + 1);
         }
-      } catch (e) {
-        alert("Error capture: " + (e instanceof Error ? e.message : String(e)));
-        setIsCapturing(false);
+      };
+
+      // 1. Coba capture lewat Backend Python (port 5000) jika service aktif
+      if (cameraStatus.running) {
+        try {
+          const { apiBase } = getHardwareEndpoints();
+          const res = await fetch(`${apiBase}/capture`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ slot_index: slotIdx, mirrored }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success && data.photo_url) {
+              const updatedSlots: (string | null)[] = (data.slots || []).map(
+                (s: string | null) => resolveAssetUrl(s)
+              );
+              await finalizeSlot(
+                updatedSlots,
+                `${resolveAssetUrl(data.photo_url)}?t=${Date.now()}`
+              );
+              return;
+            }
+          }
+        } catch {
+          // Port 5000 tidak merespons -> lanjut ke fallback Webcam di bawah
+        }
       }
+
+      // 2. Fallback otomatis ke Webcam Browser (mengikuti mode mirror aktif) saat port 5000 mati
+      if (videoRef.current && videoRef.current.videoWidth > 0) {
+        const dataUrl = captureWebcamFrame(videoRef.current, mirrored);
+        if (dataUrl) {
+          const updatedSlots = [...slots];
+          while (updatedSlots.length < totalSlots) updatedSlots.push(null);
+          updatedSlots[slotIdx] = dataUrl;
+          await finalizeSlot(updatedSlots, dataUrl);
+          return;
+        }
+      }
+
+      alert(
+        "Kamera tidak terdeteksi. Pastikan backend port 5000 menyala atau izinkan akses Webcam di browser."
+      );
+      setIsCapturing(false);
     },
-    []
+    [cameraStatus.running, mirrored, slots, totalSlots]
   );
 
   const handleTriggerCapture = useCallback(() => {
@@ -540,6 +571,24 @@ export default function PhotoboxKiosk() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [screen, handleTriggerCapture]);
 
+  const generateClientFallbackStrip = async (targetFilter: FilterType) => {
+    const validPhotos = slots.filter((s): s is string => Boolean(s));
+    const dataStrip = await buildClientStrip({
+      photoUrls: validPhotos,
+      layout,
+      frameColor,
+      filter: targetFilter,
+      title,
+      dateStr,
+    });
+    const fallbackUrl =
+      typeof window !== "undefined" ? window.location.origin : "https://kiosk-web-two.vercel.app";
+    const qrData = await QRCode.toDataURL(fallbackUrl, { margin: 1, width: 220 });
+    setStripUrl(dataStrip);
+    setQrUrl(qrData);
+    setDownloadUrl(fallbackUrl);
+  };
+
   const handleGenerateStrip = async () => {
     setTimerRunning(false);
     const hasPhotos = slots.some((s) => s !== null);
@@ -551,30 +600,41 @@ export default function PhotoboxKiosk() {
       return;
     }
 
+    const isWebcamDataUrl = slots.some((s) => s?.startsWith("data:image/"));
     setScreen("processing");
-    try {
-      const { apiBase } = getHardwareEndpoints();
-      const res = await fetch(`${apiBase}/generate-strip`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          layout,
-          frame_color: frameColor,
-          filter,
-          title,
-          download_base_url: getEffectiveDownloadBase(),
-        }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setStripUrl(`${resolveAssetUrl(data.strip_url)}?t=${Date.now()}`);
-        setQrUrl(`${resolveAssetUrl(data.qr_url)}?t=${Date.now()}`);
-        setDownloadUrl(data.download_url);
-        setScreen("preview");
-      } else {
-        alert("Gagal menyusun strip: " + data.error);
-        setScreen("review");
+
+    if (!isWebcamDataUrl && cameraStatus.running) {
+      try {
+        const { apiBase } = getHardwareEndpoints();
+        const res = await fetch(`${apiBase}/generate-strip`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            layout,
+            frame_color: frameColor,
+            filter,
+            title,
+            download_base_url: getEffectiveDownloadBase(),
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success) {
+            setStripUrl(`${resolveAssetUrl(data.strip_url)}?t=${Date.now()}`);
+            setQrUrl(`${resolveAssetUrl(data.qr_url)}?t=${Date.now()}`);
+            setDownloadUrl(data.download_url);
+            setScreen("preview");
+            return;
+          }
+        }
+      } catch {
+        // Fallback ke generator strip browser di bawah
       }
+    }
+
+    try {
+      await generateClientFallbackStrip(filter);
+      setScreen("preview");
     } catch (e) {
       alert("Error generate strip: " + (e instanceof Error ? e.message : String(e)));
       setScreen("review");
@@ -583,24 +643,34 @@ export default function PhotoboxKiosk() {
 
   const handleResultFilterChange = async (newFilter: FilterType) => {
     setFilter(newFilter);
-    if (!sessionId || !stripUrl) return;
+    if (!stripUrl) return;
+
+    const isWebcamDataUrl = slots.some((s) => s?.startsWith("data:image/"));
     setUpdatingFilter(true);
     try {
-      const { apiBase } = getHardwareEndpoints();
-      const res = await fetch(`${apiBase}/generate-strip`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          layout,
-          frame_color: frameColor,
-          filter: newFilter,
-          title,
-          download_base_url: getEffectiveDownloadBase(),
-        }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setStripUrl(`${resolveAssetUrl(data.strip_url)}?t=${Date.now()}`);
+      if (!isWebcamDataUrl && sessionId && cameraStatus.running) {
+        const { apiBase } = getHardwareEndpoints();
+        const res = await fetch(`${apiBase}/generate-strip`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            layout,
+            frame_color: frameColor,
+            filter: newFilter,
+            title,
+            download_base_url: getEffectiveDownloadBase(),
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success) {
+            setStripUrl(`${resolveAssetUrl(data.strip_url)}?t=${Date.now()}`);
+            return;
+          }
+        }
+      }
+      if (slots.some((s) => s !== null)) {
+        await generateClientFallbackStrip(newFilter);
       }
     } finally {
       setUpdatingFilter(false);
@@ -702,7 +772,7 @@ export default function PhotoboxKiosk() {
           <ShootScreen
             videoRef={videoRef}
             usbLiveviewSrc={usbLiveviewSrc}
-            useUsbMode={videoSource === "dcc_usb"}
+            useUsbMode={videoSource === "dcc_usb" && cameraStatus.running}
             mirrored={mirrored}
             slots={slots}
             totalSlots={totalSlots}

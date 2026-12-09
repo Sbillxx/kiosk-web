@@ -66,64 +66,7 @@ export default function ShootScreen({
   return (
     <section className="screen">
       <div className="shoot-body">
-        {/* Kanvas Live View Besar untuk Layar Touchscreen */}
-        <div className={`liveview-wrapper h ${mirrored ? "mirrored" : ""}`}>
-          {!useUsbMode ? (
-            <video ref={videoRef} autoPlay playsInline muted />
-          ) : (
-            usbLiveviewSrc && (
-              <img
-                src={usbLiveviewSrc}
-                alt="USB Live View"
-                className="liveview-usb-img"
-              />
-            )
-          )}
-
-          <div className="shoot-guide" />
-
-          <div className="m live-badge">
-            {isRetakeMode ? `● Live view · Ulangi ${pad2(activeSlotIndex)}` : "● Live view"}
-          </div>
-
-          {isRetakeMode && (
-            <div className="m retake-banner">
-              🔄 ULANGI FOTO {pad2(activeSlotIndex)}
-            </div>
-          )}
-
-          <button
-            className="m mirror-toggle-btn"
-            type="button"
-            onClick={onToggleMirror}
-          >
-            🔄 {mirrored ? "Mode Cermin" : "Flip Normal"}
-          </button>
-
-          {/* Kotak Countdown Kuning Neo-Brutalist */}
-          {countdown !== null && (
-            <div className="countdown-overlay">
-              <div className="countdown-box">
-                <span>{countdown}</span>
-              </div>
-            </div>
-          )}
-
-          {/* Instant Preview Foto Setelah Jepret */}
-          {shotPreview && (
-            <div className="shot-preview-overlay">
-              <div className="shot-preview-card">
-                <div className="tape tape-shot" />
-                <img src={shotPreview.url} alt={`Foto ${shotPreview.slotNum}`} />
-                <div className="m shot-preview-badge">
-                  ✓ FOTO {shotPreview.slotNum} TERSIMPAN
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Bar Bawah: Slot Preview Landscape + Tombol Jepret */}
+        {/* Bar Atas: Slot Preview Landscape + Tombol Jepret */}
         <aside className="shoot-sidebar">
           <div className="slots-stack">
             {Array.from({ length: totalSlots }).map((_, i) => {
@@ -187,6 +130,63 @@ export default function ShootScreen({
             </div>
           </div>
         </aside>
+
+        {/* Kanvas Live View Besar untuk Layar Touchscreen */}
+        <div className={`liveview-wrapper h ${mirrored ? "mirrored" : ""}`}>
+          {!useUsbMode ? (
+            <video ref={videoRef} autoPlay playsInline muted />
+          ) : (
+            usbLiveviewSrc && (
+              <img
+                src={usbLiveviewSrc}
+                alt="USB Live View"
+                className="liveview-usb-img"
+              />
+            )
+          )}
+
+          <div className="shoot-guide" />
+
+          <div className="m live-badge">
+            {isRetakeMode ? `● Live view · Ulangi ${pad2(activeSlotIndex)}` : "● Live view"}
+          </div>
+
+          {isRetakeMode && (
+            <div className="m retake-banner">
+              🔄 ULANGI FOTO {pad2(activeSlotIndex)}
+            </div>
+          )}
+
+          <button
+            className="m mirror-toggle-btn"
+            type="button"
+            onClick={onToggleMirror}
+          >
+            {mirrored ? "🪞 Mirror: ON" : "📷 Normal (No Mirror)"}
+          </button>
+
+          {/* Kotak Countdown Kuning Neo-Brutalist */}
+          {countdown !== null && (
+            <div className="countdown-overlay">
+              <div className="countdown-box">
+                <span>{countdown}</span>
+              </div>
+            </div>
+          )}
+
+          {/* Instant Preview Foto Setelah Jepret */}
+          {shotPreview && (
+            <div className="shot-preview-overlay">
+              <div className="shot-preview-card">
+                <div className="tape tape-shot" />
+                <img src={shotPreview.url} alt={`Foto ${shotPreview.slotNum}`} />
+                <div className="m shot-preview-badge">
+                  ✓ FOTO {shotPreview.slotNum} TERSIMPAN
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

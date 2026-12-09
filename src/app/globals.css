@@ -681,6 +681,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
+  background: var(--ink);
   border: 3px solid var(--ink);
   box-shadow: 8px 8px 0 var(--ink);
 }
@@ -689,15 +690,15 @@ html, body {
 .liveview-wrapper .liveview-usb-img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
-  transform: scale(1.02);
+  transform: none;
   transition: transform 0.2s ease;
 }
 
 .liveview-wrapper.mirrored video,
 .liveview-wrapper.mirrored .liveview-usb-img {
-  transform: scaleX(-1) scale(1.02);
+  transform: scaleX(-1);
 }
 
 .shoot-guide {
@@ -856,7 +857,7 @@ html, body {
   align-items: center;
   flex: 1 1 0;
   min-width: 195px;
-  height: 106px;
+  height: 92px;
   padding: 8px 12px;
   border: 2.5px dashed var(--ink);
   background: transparent;
@@ -881,7 +882,7 @@ html, body {
   background: var(--hatch-1);
 }
 
-.slot-row-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.slot-row-thumb img { width: 100%; height: 100%; object-fit: contain; background: var(--ink); display: block; }
 .slot-row-meta { min-width: 0; }
 .slot-row-meta .slot-num { font-size: 12px; color: var(--muted); }
 .slot-row-meta .slot-status { font: 700 17px var(--font-sans); margin-top: 2px; white-space: nowrap; }
@@ -953,7 +954,7 @@ html, body {
   overflow: hidden;
 }
 
-.review-photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.review-photo-frame img { width: 100%; height: 100%; object-fit: contain; background: var(--ink); display: block; }
 
 .review-slot-tag {
   position: absolute;
