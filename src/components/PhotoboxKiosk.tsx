@@ -581,12 +581,45 @@ export default function PhotoboxKiosk() {
       title,
       dateStr,
     });
-    const fallbackUrl =
+
+    const activeSid = sessionId || `WC-${Date.now()}`;
+    if (!sessionId) {
+      setSessionId(activeSid);
+    }
+
+    // Upload strip & foto asli ke Google Drive agar bisa di-scan dan didownload lewat HP
+    try {
+      await fetch("/api/cloud/upload-session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: activeSid,
+          stripDataUrl: dataStrip,
+          photoDataUrls: validPhotos,
+        }),
+      });
+    } catch (err) {
+      console.error("[Webcam Cloud Upload] Gagal:", err);
+    }
+
+    // Jika dibuka di localhost, arahkan QR ke domain publik Vercel agar HP bisa scan & download dari Google Drive
+    const rawOrigin =
       typeof window !== "undefined" ? window.location.origin : "https://kiosk-web-two.vercel.app";
-    const qrData = await QRCode.toDataURL(fallbackUrl, { margin: 1, width: 220 });
+    const isLocal =
+      typeof window !== "undefined" &&
+      (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+    const baseTarget =
+      qrMode === "custom" || qrMode === "tunnel"
+        ? getEffectiveDownloadBase()
+        : isLocal
+        ? "https://kiosk-web-two.vercel.app"
+        : rawOrigin;
+
+    const dlUrl = `${baseTarget.replace(/\/$/, "")}/download/${activeSid}`;
+    const qrData = await QRCode.toDataURL(dlUrl, { margin: 1, width: 220 });
     setStripUrl(dataStrip);
     setQrUrl(qrData);
-    setDownloadUrl(fallbackUrl);
+    setDownloadUrl(dlUrl);
   };
 
   const handleGenerateStrip = async () => {
