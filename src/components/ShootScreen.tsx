@@ -123,12 +123,8 @@ export default function ShootScreen({
           )}
         </div>
 
-        {/* Sidebar Ramping Kanan */}
+        {/* Bar Bawah: Slot Preview Landscape + Tombol Jepret */}
         <aside className="shoot-sidebar">
-          <div className="m g">
-            Slot foto · {filledCount} dari {totalSlots} terisi
-          </div>
-
           <div className="slots-stack">
             {Array.from({ length: totalSlots }).map((_, i) => {
               const photoUrl = slots[i];
@@ -168,22 +164,27 @@ export default function ShootScreen({
           </div>
 
           <div className="shoot-actions">
-            <button
-              className="b b-orange-black full-width"
-              type="button"
-              disabled={isCapturing || countdown !== null}
-              onClick={onTriggerCapture}
-            >
-              {isRetakeMode ? `JEPRET ULANG ${pad2(activeSlotIndex)}` : "JEPRET"}
-            </button>
-            <button
-              className="b o full-width"
-              type="button"
-              disabled={secondaryDisabled}
-              onClick={onInlineSecondaryAction}
-            >
-              {secondaryLabel}
-            </button>
+            <div className="m g shoot-actions-counter">
+              Slot foto · {filledCount} dari {totalSlots} terisi
+            </div>
+            <div className="shoot-actions-btns">
+              <button
+                className="b b-orange-black"
+                type="button"
+                disabled={isCapturing || countdown !== null}
+                onClick={onTriggerCapture}
+              >
+                {isRetakeMode ? `ULANGI ${pad2(activeSlotIndex)}` : "JEPRET"}
+              </button>
+              <button
+                className="b o"
+                type="button"
+                disabled={secondaryDisabled}
+                onClick={onInlineSecondaryAction}
+              >
+                {secondaryLabel}
+              </button>
+            </div>
           </div>
         </aside>
       </div>

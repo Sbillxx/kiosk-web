@@ -33,7 +33,7 @@ interface SetupScreenProps {
   onProceedCamera: () => void;
 }
 
-const FRAME_COLORS: FrameColor[] = ["archive", "white", "black", "pink", "beige", "sage"];
+const FRAME_COLORS: FrameColor[] = ["archive", "newspaper", "white", "black", "pink", "beige", "sage"];
 const FILTERS: { val: FilterType; label: string }[] = [
   { val: "original", label: "ORIGINAL" },
   { val: "bw", label: "B&W" },
@@ -111,7 +111,10 @@ export default function SetupScreen({
                     className={`color-swatch ${frameColor === c ? "active" : ""}`}
                     aria-label={FRAME_STYLE_MAP[c].label}
                     style={{
-                      background: FRAME_STYLE_MAP[c].bg,
+                      background:
+                        c === "newspaper"
+                          ? "linear-gradient(135deg,#EAE3D2 0%,#CFC6B2 50%,#B8AE99 100%)"
+                          : FRAME_STYLE_MAP[c].bg,
                       position: "relative",
                       border: c === "archive" ? "2.5px solid #EDE5D8" : undefined,
                       display: "flex",
@@ -124,8 +127,18 @@ export default function SetupScreen({
                     {c === "archive" && (
                       <span style={{ color: "#EDE5D8", fontSize: 20, lineHeight: 1 }}>★</span>
                     )}
+                    {c === "newspaper" && (
+                      <span style={{ color: "#16140F", fontSize: 18, lineHeight: 1 }}>🗞️</span>
+                    )}
                   </button>
-                  <span className="m g swatch-name" style={c === "archive" ? { color: "#FF5A36", fontWeight: 700 } : undefined}>
+                  <span
+                    className="m g swatch-name"
+                    style={
+                      c === "archive" || c === "newspaper"
+                        ? { color: "#FF5A36", fontWeight: 700 }
+                        : undefined
+                    }
+                  >
                     {FRAME_STYLE_MAP[c].label}
                   </span>
                 </div>
@@ -218,57 +231,95 @@ export default function SetupScreen({
             </button>
           </div>
 
-          <div
-            className="st setup-preview-strip"
-            style={{
-              background: theme.bg,
-              color: theme.text,
-              border: frameColor === "archive" ? "2.5px solid #EDE5D8" : undefined,
-              boxShadow: frameColor === "archive" ? "10px 10px 0 #BC3E3F" : undefined,
-              position: "relative",
-            }}
-          >
-            {frameColor === "archive" && (
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, padding: "0 2px" }}>
-                <span style={{ fontSize: 9, fontFamily: "var(--font-mono)", fontWeight: 700, color: "#EDE5D8" }}>
-                  CODE: 012345
-                </span>
-                <span style={{ fontSize: 10, letterSpacing: -1, color: "#EDE5D8" }}>
-                  ||| | |||| | ||
-                </span>
-              </div>
-            )}
-
-            <div className={`preview-slots-box ${isGrid ? "is-grid" : ""}`}>
-              {Array.from({ length: count }).map((_, i) => (
-                <b
-                  key={i}
+          {frameColor === "newspaper" ? (
+            <div
+              className="st setup-preview-strip"
+              style={{
+                background: "#EAE3D2",
+                padding: 0,
+                overflow: "hidden",
+                position: "relative",
+                border: "2.5px solid #16140F",
+                boxShadow: "10px 10px 0 #FF5A36",
+              }}
+            >
+              <div
+                style={{
+                  position: "relative",
+                  width: "100%",
+                  aspectRatio: "362 / 1024",
+                  background: "linear-gradient(135deg,#FF5A36,#F2D544,#2B3DE0)",
+                  filter: cssFilter,
+                }}
+              >
+                <img
+                  src="/frames/custom_newspaper.png"
+                  alt="Preview Template Koran PNG"
                   style={{
-                    height: isGrid ? 84 : count === 4 ? 74 : 102,
-                    background: SAMPLE_GRADIENTS[i % SAMPLE_GRADIENTS.length],
-                    filter: cssFilter,
-                    border: frameColor === "archive" ? "1.5px solid #333" : undefined,
+                    position: "absolute",
+                    inset: 0,
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "fill",
+                    display: "block",
+                    filter: "none",
                   }}
                 />
-              ))}
+              </div>
             </div>
+          ) : (
+            <div
+              className="st setup-preview-strip"
+              style={{
+                background: theme.bg,
+                color: theme.text,
+                border: frameColor === "archive" ? "2.5px solid #EDE5D8" : undefined,
+                boxShadow: frameColor === "archive" ? "10px 10px 0 #BC3E3F" : undefined,
+                position: "relative",
+              }}
+            >
+              {frameColor === "archive" && (
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, padding: "0 2px" }}>
+                  <span style={{ fontSize: 9, fontFamily: "var(--font-mono)", fontWeight: 700, color: "#EDE5D8" }}>
+                    CODE: 012345
+                  </span>
+                  <span style={{ fontSize: 10, letterSpacing: -1, color: "#EDE5D8" }}>
+                    ||| | |||| | ||
+                  </span>
+                </div>
+              )}
 
-            {frameColor === "archive" ? (
-              <div style={{ marginTop: 8, textAlign: "left", lineHeight: 1.1 }}>
-                <div style={{ fontSize: 13, fontWeight: 800, color: "#BC3E3F", letterSpacing: "0.08em" }}>
-                  ARCHIVE
-                </div>
-                <div style={{ fontSize: 14, fontWeight: 800, color: "#EDE5D8", letterSpacing: "0.08em", marginLeft: 6 }}>
-                  MEMORY
-                </div>
+              <div className={`preview-slots-box ${isGrid ? "is-grid" : ""}`}>
+                {Array.from({ length: count }).map((_, i) => (
+                  <b
+                    key={i}
+                    style={{
+                      height: isGrid ? 84 : count === 4 ? 74 : 102,
+                      background: SAMPLE_GRADIENTS[i % SAMPLE_GRADIENTS.length],
+                      filter: cssFilter,
+                      border: frameColor === "archive" ? "1.5px solid #333" : undefined,
+                    }}
+                  />
+                ))}
               </div>
-            ) : (
-              <div className="m strip-foot">
-                <span>{title.trim() || "SUMPAH BOOT"}</span>
-                <span className="g">{dateStr}</span>
-              </div>
-            )}
-          </div>
+
+              {frameColor === "archive" ? (
+                <div style={{ marginTop: 8, textAlign: "left", lineHeight: 1.1 }}>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: "#BC3E3F", letterSpacing: "0.08em" }}>
+                    ARCHIVE
+                  </div>
+                  <div style={{ fontSize: 14, fontWeight: 800, color: "#EDE5D8", letterSpacing: "0.08em", marginLeft: 6 }}>
+                    MEMORY
+                  </div>
+                </div>
+              ) : (
+                <div className="m strip-foot">
+                  <span>{title.trim() || "SUMPAH BOOT"}</span>
+                  <span className="g">{dateStr}</span>
+                </div>
+              )}
+            </div>
+          )}
 
           <button
             className="b b-orange-yellow full-width"
